@@ -612,6 +612,7 @@ td.code { font-family: var(--font-outlier); font-size: var(--text-xs); color: va
   const starLink = document.getElementById('star');
   const starCount = document.getElementById('starCount');
   const REPO = 'LiliLIN0324/video-quote-longimage';
+  const STAR_CACHE = 'vql:stars';
   const paintStars = (n) => {
     if (!Number.isFinite(n) || n < 0) return;
     starCount.textContent = n.toLocaleString('zh-CN');
@@ -619,17 +620,30 @@ td.code { font-family: var(--font-outlier); font-size: var(--text-xs); color: va
     starLink.setAttribute('aria-label', `在 GitHub 上 Star 这个仓库，目前 ${n} 个`);
   };
   try {
-    const cached = localStorage.getItem('vql:stars');
+    const cached = localStorage.getItem(STAR_CACHE);
     if (cached !== null) paintStars(Number(cached));
   } catch (e) { /* 隐私模式下没有 localStorage，只是不预填数字 */ }
-  fetch(`https://api.github.com/repos/${REPO}`, { headers: { Accept: 'application/vnd.github+json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => {
-      if (!d) return;
-      paintStars(d.stargazers_count);
-      try { localStorage.setItem('vql:stars', String(d.stargazers_count)); } catch (e) { /* 同上 */ }
-    })
-    .catch(() => { /* 取不到就只显示 Star，不编数字 */ });
+  const parseCount = (raw) => {
+    const m = String(raw).trim().match(/^([\d.]+)\s*([kKmM])?$/);
+    if (!m) return NaN;
+    const base = Number(m[1]);
+    const scale = m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1;
+    return Math.round(base * scale);
+  };
+  const commitStars = (n) => {
+    if (!Number.isFinite(n)) return;
+    paintStars(n);
+    try { localStorage.setItem(STAR_CACHE, String(n)); } catch (e) { /* 同上 */ }
+  };
+  const fromGitHub = () => fetch(`https://api.github.com/repos/${REPO}`, { headers: { Accept: 'application/vnd.github+json' } })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('github'))))
+    .then((d) => Number(d.stargazers_count));
+  const fromShields = () => fetch(`https://img.shields.io/github/stars/${REPO}.json`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('shields'))))
+    .then((d) => parseCount(d.message));
+  fromGitHub()
+    .then(commitStars)
+    .catch(() => fromShields().then(commitStars).catch(() => { /* 两个源都取不到就只显示 Star */ }));
 
   /* ---------- 链接识别 ---------- */
   const PLATFORMS = [
