@@ -75,6 +75,27 @@ $filterStr = $labels + "vstack=inputs=" + $inputFiles.Count.ToString() + "[v]"
 
 
 
+## 一条命令出图（可选）
+
+固定字幕条：
+
+```powershell
+python scripts/make_longimage.py in.mp4 --top 0.855 --height 0.13 --out out.jpg
+```
+
+字幕逐镜移动（竖屏科普混剪）：
+
+```powershell
+python scripts/make_longimage.py in.mp4 --auto --out out.jpg
+```
+
+`--auto` 每帧在画面下半部找纯白文字行带，按行的白像素密度切出字幕行，再用中位高度对齐条带。
+
+**适用边界（实测）**：
+- 适合：白字黑边、位置上下小幅漂移的字幕；
+- 不适合：卡拉OK式变色字幕（黄字不进掩码，会重复）、关键词大标题、字幕与画面文字混在一起的手术/显微类素材；
+- `--auto` 出来的条带高度参差时，先降 `--fps` 或改回固定字幕带。
+
 ## 常见坑与修复
 
 ### ffmpeg drawtext 滤镜（Windows）
