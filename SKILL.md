@@ -11,11 +11,28 @@ description_cn: 从视频提取字幕条制作电影台词拼接长图，用于�
 - 用户要求把演讲/短视频变成"电影台词拼接图"或"字幕长图"
 - 需要将视频内容转化为竖版长图用于社交传播
 - 需要从视频中提取内嵌字幕条并纵向拼接
+- 只有平台网页链接（抖音/小红书/知乎/视频号），需要先取回 mp4
 
 ## 核心格式定义
 **"电影台词拼接长图"** = 第一张保留完整视频画面（含顶部横幅），后面每段只截取底部字幕条，纵向紧密拼接成一张竖版长图。
 
 ## 工作流程
+
+### 第零步：取片（只有链接时）
+
+有本地文件直接跳到第一步。只有平台链接时走浏览器通道，详见 `references/platform-capture.md`：
+
+```powershell
+python scripts/fetch_platform_video.py "https://www.douyin.com/video/<id>" `
+  --session dy --out-dir .\src --stem dy-1 --login-wait 180
+```
+
+- 脚本用 `agent-browser` 打开可见窗口，用户自己扫码登录，脚本轮询登录态后继续；
+- 登录后清空网络日志再重载，取最大的 media 响应，带 Referer/UA 下载；
+- 不代填账号密码、不破解验证码或风控页；
+- 取回后先核对 width/height/duration 与页面一致，再进下一步。
+
+各平台能不能取、字幕是什么形态，见 `references/platform-capture.md` 的实测表。
 
 ### 第一步：确定字幕条位置
 用 image_understanding 工具检查视频帧，精确定位字幕条的 y 坐标范围：
